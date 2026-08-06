@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0-alpine
+    container_name: placehub-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: password
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - placehub-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: placehub-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - placehub-network
+
+  meilisearch:
+    image: getmeili/meilisearch:latest
+    container_name: placehub-meilisearch
+    ports:
+      - "7700:7700"
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: dev_key_change_in_production
+    volumes:
+      - meilisearch_data:/meili_data
+    networks:
+      - placehub-network
+
+volumes:
+  mongo_data:
+  redis_data:
+  meilisearch_data:
+
+networks:
+  placehub-network:
+    driver: bridge
