@@ -5,10 +5,14 @@ import cookieParser from 'cookie-parser';
 import { connectDB } from './config/database.js';
 import config from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { generalLimiter, authLimiter, searchLimiter } from './middleware/rateLimiter.js';
+import { sanitizeInput, preventInjection } from './middleware/sanitize.js';
 
 // Import routes
 import authRoutes from './routes/auth.js';
 import companiesRoutes from './routes/companies.js';
+import experiencesRoutes from './routes/experiences.js';
+import searchRoutes from './routes/search.js';
 
 const app = express();
 
@@ -21,6 +25,9 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
+app.use(generalLimiter); // Rate limiting
+app.use(sanitizeInput); // Input sanitization
+app.use(preventInjection); // Injection prevention
 
 // Health check
 app.get('/health', (req, res) => {
@@ -30,6 +37,8 @@ app.get('/health', (req, res) => {
 // API Routes (Book 3, Chapter 3)
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/companies', companiesRoutes);
+app.use('/api/v1/experiences', experiencesRoutes);
+app.use('/api/v1/search', searchRoutes);
 
 // 404 handler
 app.use((req, res) => {

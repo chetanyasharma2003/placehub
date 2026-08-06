@@ -3,12 +3,14 @@ import authService from '../services/authService.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { validateSignup, validateLogin } from '../middleware/validation.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { authLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
 // POST /api/v1/auth/signup
 router.post(
   '/signup',
+  authLimiter,
   validateSignup,
   asyncHandler(async (req, res) => {
     try {
@@ -43,6 +45,7 @@ router.post(
 // POST /api/v1/auth/login
 router.post(
   '/login',
+  authLimiter,
   validateLogin,
   asyncHandler(async (req, res) => {
     try {
