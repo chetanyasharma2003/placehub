@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import * as Sentry from '@sentry/node';
 import { connectDB } from './config/database.js';
 import config from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -17,8 +18,28 @@ import adminRoutes from './routes/admin.js';
 
 const app = express();
 
+// Initialize Sentry for error tracking
+if (config.NODE_ENV === 'production' && config.SENTRY_DSN) {
+  Sentry.init({
+    dsn: config.SENTRY_DSN,
+    environment: config.NODE_ENV,
+    tracesSampleRate: 0.5,
+    maxBreadcrumbs: 50,
+    beforeSend(event) {
+      if (event.exception) {
+        const error = event.exception.values[0];
+        if (error.type === 'ValidationError' || error.type === 'NotFoundError') {
+          return null; // Don't send expected errors
+        }
+      }
+      return event;
+    },
+  });
+}
+
 // Middleware
 app.use(helmet());
+app.use(Sentry.Handlers.requestHandler()); // Sentry request tracking
 app.use(cors({
   origin: config.CLIENT_URL,
   credentials: true,
@@ -52,6 +73,9 @@ app.use((req, res) => {
     },
   });
 });
+
+// Sentry error handler (must be before custom error handler)
+app.use(Sentry.Handlers.errorHandler());
 
 // Error handler (must be last)
 app.use(errorHandler);

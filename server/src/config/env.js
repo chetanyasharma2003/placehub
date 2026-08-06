@@ -4,7 +4,7 @@ dotenv.config();
 
 const config = {
   // Server
-  PORT: process.env.PORT || 5000,
+  PORT: process.env.PORT || 5001,
   NODE_ENV: process.env.NODE_ENV || 'development',
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
 
@@ -32,6 +32,9 @@ const config = {
 
   // Logging
   LOG_LEVEL: process.env.LOG_LEVEL || 'debug',
+
+  // Monitoring
+  SENTRY_DSN: process.env.SENTRY_DSN || '',
 };
 
 export default config;
