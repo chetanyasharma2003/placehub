@@ -18,12 +18,14 @@ const Dashboard = () => {
       setLoadingState(true);
       const result = await getUpcomingDrives({
         page: 1,
-        limit: 5,
+        limit: 8,
         branch: user?.branch,
         graduationYear: user?.graduationYear,
       });
+      console.log('Upcoming drives:', result.data);
       dispatch(setUpcomingDrives(result.data));
     } catch (error) {
+      console.error('Error loading dashboard:', error);
       dispatch(setError(error.message));
     } finally {
       setLoadingState(false);
