@@ -36,6 +36,14 @@ const Navbar = () => {
           <Link to="/companies" className="text-gray-700 hover:text-blue-600">
             Companies
           </Link>
+          <Link to="/experiences/submit" className="text-gray-700 hover:text-blue-600">
+            Share Experience
+          </Link>
+          {user?.role === 'ADMIN' && (
+            <Link to="/admin" className="text-purple-700 hover:text-purple-600 font-medium">
+              Admin
+            </Link>
+          )}
         </div>
 
         {/* User Menu */}

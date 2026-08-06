@@ -10,6 +10,9 @@ import Signup from './pages/Signup.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Companies from './pages/Companies.jsx';
 import CompanyDetail from './pages/CompanyDetail.jsx';
+import SubmitExperience from './pages/SubmitExperience.jsx';
+import ExperienceDetail from './pages/ExperienceDetail.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 // Components
@@ -46,6 +49,9 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/companies" element={<Companies />} />
           <Route path="/companies/:slug" element={<CompanyDetail />} />
+          <Route path="/experiences/submit" element={<SubmitExperience />} />
+          <Route path="/experiences/:id" element={<ExperienceDetail />} />
+          <Route path="/admin" element={<AdminDashboard />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

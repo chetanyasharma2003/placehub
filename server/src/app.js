@@ -13,6 +13,7 @@ import authRoutes from './routes/auth.js';
 import companiesRoutes from './routes/companies.js';
 import experiencesRoutes from './routes/experiences.js';
 import searchRoutes from './routes/search.js';
+import adminRoutes from './routes/admin.js';
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/companies', companiesRoutes);
 app.use('/api/v1/experiences', experiencesRoutes);
 app.use('/api/v1/search', searchRoutes);
+app.use('/api/v1/admin', adminRoutes);
 
 // 404 handler
 app.use((req, res) => {
