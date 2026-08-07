@@ -1,7 +1,5 @@
 {
   "framework": "vite",
-  "rootDirectory": "client",
-  "buildCommand": "npm install && npm run build",
-  "outputDirectory": "dist",
-  "public": false
+  "buildCommand": "cd client && npm install && npm run build",
+  "outputDirectory": "client/dist"
 }
