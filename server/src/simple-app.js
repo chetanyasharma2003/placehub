@@ -113,6 +113,20 @@ app.post('/api/v1/auth/logout', (req, res) => {
   res.json({ status: 'ok', message: 'Logged out' });
 });
 
+// Root endpoint
+app.get('/', (req, res) => {
+  res.json({
+    status: 'ok',
+    message: 'PlaceHub Backend API',
+    endpoints: {
+      health: '/health',
+      auth: '/api/v1/auth/login',
+      companies: '/api/v1/companies',
+      docs: 'See GitHub for full API documentation'
+    }
+  });
+});
+
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({ status: 'error', message: 'Not found' });
