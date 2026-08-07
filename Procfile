@@ -1,1 +1,1 @@
-web: cd server && node src/production-app.js
+web: cd server && node src/simple-app.js
