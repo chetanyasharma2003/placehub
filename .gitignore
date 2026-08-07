@@ -48,3 +48,5 @@ logs/
 # Temp files
 tmp/
 temp/
+.vercel
+.env*
