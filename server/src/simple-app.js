@@ -66,6 +66,28 @@ app.post('/api/v1/auth/signup', express.json(), (req, res) => {
   }
 });
 
+// Get current user endpoint (required by frontend)
+app.get('/api/v1/auth/me', (req, res) => {
+  // Get token from Authorization header
+  const token = req.headers.authorization?.replace('Bearer ', '');
+
+  if (token) {
+    res.json({
+      status: 'ok',
+      data: {
+        user: { id: 1, email: 'user@test.com', name: 'Test User' }
+      }
+    });
+  } else {
+    res.status(401).json({ status: 'error', message: 'Not authenticated' });
+  }
+});
+
+// Logout endpoint (mock)
+app.post('/api/v1/auth/logout', (req, res) => {
+  res.json({ status: 'ok', message: 'Logged out' });
+});
+
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({ status: 'error', message: 'Not found' });
