@@ -31,8 +31,6 @@ const Dashboard = () => {
       const result = await getUpcomingDrives({
         page: 1,
         limit: 8,
-        branch: user?.branch,
-        graduationYear: user?.graduationYear,
       });
       dispatch(setUpcomingDrives(result.data || []));
     } catch (err) {

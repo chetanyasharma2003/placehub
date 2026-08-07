@@ -1,7 +1,12 @@
 import axios from 'axios';
 
+// Production API URL - hardcoded for reliability
+const isProduction = typeof window !== 'undefined' &&
+  (window.location.hostname.includes('vercel.app') ||
+   window.location.hostname.includes('placehub.app'));
+
 const API_BASE_URL = import.meta.env.VITE_API_URL ||
-  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+  (isProduction
     ? 'https://placehub-production.up.railway.app/api/v1'
     : 'http://localhost:5001/api/v1');
 
