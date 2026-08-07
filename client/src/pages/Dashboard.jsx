@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getUpcomingDrives } from '../api/companies.js';
 import { setUpcomingDrives, setLoading, setError } from '../store/companiesSlice.js';
+import { useToast } from '../context/ToastContext.jsx';
 
 const SkeletonLoader = () => (
   <div className="animate-pulse space-y-4">
@@ -13,9 +14,11 @@ const SkeletonLoader = () => (
 
 const Dashboard = () => {
   const dispatch = useDispatch();
+  const toast = useToast();
   const { user } = useSelector((state) => state.auth);
   const { upcomingDrives } = useSelector((state) => state.companies);
   const [loading, setLoadingState] = useState(true);
+  const [error, setErrorState] = useState(null);
 
   useEffect(() => {
     loadDashboard();
@@ -24,16 +27,19 @@ const Dashboard = () => {
   const loadDashboard = async () => {
     try {
       setLoadingState(true);
+      setErrorState(null);
       const result = await getUpcomingDrives({
         page: 1,
         limit: 8,
         branch: user?.branch,
         graduationYear: user?.graduationYear,
       });
-      dispatch(setUpcomingDrives(result.data));
-    } catch (error) {
-      console.error('Error loading dashboard:', error);
-      dispatch(setError(error.message));
+      dispatch(setUpcomingDrives(result.data || []));
+    } catch (err) {
+      const errorMessage = err.response?.data?.error?.message || 'Failed to load dashboard';
+      setErrorState(errorMessage);
+      toast.error(errorMessage);
+      dispatch(setError(errorMessage));
     } finally {
       setLoadingState(false);
     }
@@ -65,6 +71,15 @@ const Dashboard = () => {
       </div>
 
       <div className="container py-8">
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
+            <p className="font-medium">{error}</p>
+            <button onClick={loadDashboard} className="text-red-600 underline text-sm mt-2 hover:no-underline">
+              Try again
+            </button>
+          </div>
+        )}
+
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-6 hover:bg-white/20 transition-all">
