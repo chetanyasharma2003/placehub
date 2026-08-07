@@ -10,7 +10,7 @@
     }
   ],
   "env": {
-    "VITE_API_URL": "@api_url"
+    "VITE_API_URL": "https://placehub-production.up.railway.app/api/v1"
   },
   "routes": [
     {
