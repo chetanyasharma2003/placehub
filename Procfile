@@ -1,1 +1,1 @@
-web: cd server && npm install && node src/app.js
+web: cd server && npm start
