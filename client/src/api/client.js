@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_URL ||
+  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+    ? 'https://placehub-production.up.railway.app/api/v1'
+    : 'http://localhost:5001/api/v1');
 
 const client = axios.create({
   baseURL: API_BASE_URL,
