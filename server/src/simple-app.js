@@ -32,16 +32,39 @@ app.get('/api/v1/companies', (req, res) => {
   res.json({ status: 'ok', data: companies });
 });
 
+// Company details endpoint
+app.get('/api/v1/companies/:slug', (req, res) => {
+  const { slug } = req.params;
+  const company = companies.find(c => c.name.toLowerCase() === slug.toLowerCase() || c.id == slug);
+
+  if (company) {
+    res.json({
+      status: 'ok',
+      data: {
+        ...company,
+        description: `${company.name} is a leading company in the ${company.industry} industry.`,
+        website: `https://www.${company.name.toLowerCase()}.com`,
+        employees: '10000+',
+        founded: 2000
+      }
+    });
+  } else {
+    res.status(404).json({ status: 'error', message: 'Company not found' });
+  }
+});
+
 // Login endpoint (mock)
 app.post('/api/v1/auth/login', express.json(), (req, res) => {
   const { email, password } = req.body;
 
   if (email && password) {
+    const token = 'mock_token_' + Date.now();
     res.json({
       status: 'ok',
       data: {
-        token: 'mock_token_' + Date.now(),
-        user: { id: 1, email, name: 'Test User' }
+        accessToken: token,
+        refreshToken: 'refresh_' + token,
+        user: { id: 1, email, name: 'Test User', branch: 'CSE', graduationYear: 2025 }
       }
     });
   } else {
@@ -51,14 +74,16 @@ app.post('/api/v1/auth/login', express.json(), (req, res) => {
 
 // Signup endpoint (mock)
 app.post('/api/v1/auth/signup', express.json(), (req, res) => {
-  const { email, password, name } = req.body;
+  const { email, password, name, branch, graduationYear } = req.body;
 
-  if (email && password) {
-    res.json({
+  if (email && password && name) {
+    const token = 'mock_token_' + Date.now();
+    res.status(201).json({
       status: 'ok',
       data: {
-        token: 'mock_token_' + Date.now(),
-        user: { id: 1, email, name: name || 'New User' }
+        accessToken: token,
+        refreshToken: 'refresh_' + token,
+        user: { id: 1, email, name, branch: branch || 'CSE', graduationYear: graduationYear || 2025 }
       }
     });
   } else {
