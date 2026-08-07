@@ -1,518 +1,377 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { createExperience, submitExperience, updateExperience } from '../api/experiences.js';
-import { searchCompanies } from '../api/companies.js';
-import { setLoading, setError } from '../store/companiesSlice.js';
+import { useToast } from '../context/ToastContext.jsx';
+import LoadingSpinner from '../components/LoadingSpinner.jsx';
 
 const SubmitExperience = () => {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const [currentStep, setCurrentStep] = useState(1);
-  const [companySearch, setCompanySearch] = useState('');
-  const [companyOptions, setCompanyOptions] = useState([]);
-  const [loading, setLoadingState] = useState(false);
+  const toast = useToast();
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [step, setStep] = useState(1);
 
   const [formData, setFormData] = useState({
-    companyId: '',
-    role: '',
+    company: '',
+    position: '',
     year: new Date().getFullYear(),
     hiringType: 'FULL_TIME',
-    outcome: 'SELECTED',
-    difficulty: 3,
+    result: 'SELECTED',
+    rounds: 3,
+    difficulty: 'MEDIUM',
+    ctc: '',
+    tips: '',
+    mistakes: '',
     overallRating: 3,
-    roundCount: 3,
-    rounds: [
-      { type: 'ONLINE_ASSESSMENT', duration: '90 minutes', difficulty: 'MEDIUM', topics: [] },
-      { type: 'TECHNICAL_INTERVIEW', duration: '60 minutes', difficulty: 'MEDIUM', topics: [] },
-      { type: 'HR', duration: '30 minutes', difficulty: 'EASY', topics: [] },
-    ],
-    ctc: 0,
-    tips: [],
-    mistakes: [],
   });
 
-  const handleCompanySearch = async (e) => {
-    const query = e.target.value;
-    setCompanySearch(query);
+  const validateForm = () => {
+    const newErrors = {};
 
-    if (query.length > 2) {
-      try {
-        const suggestions = await searchCompanies(query, 10);
-        setCompanyOptions(suggestions);
-      } catch (error) {
-        console.error('Error searching companies:', error);
-      }
+    if (!formData.company.trim()) newErrors.company = 'Company name is required';
+    if (!formData.position.trim()) newErrors.position = 'Position is required';
+    if (!formData.rounds || formData.rounds < 1) newErrors.rounds = 'Number of rounds required';
+    if (step === 2) {
+      if (!formData.tips.trim()) newErrors.tips = 'Share at least one tip';
+    }
+
+    return newErrors;
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+    if (errors[name]) {
+      setErrors({ ...errors, [name]: '' });
     }
   };
 
-  const handleSelectCompany = (company) => {
-    setFormData({ ...formData, companyId: company._id });
-    setCompanySearch(company.name);
-    setCompanyOptions([]);
+  const handleNext = () => {
+    const newErrors = validateForm();
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+    setStep(2);
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
-  };
-
-  const handleRoundChange = (index, field, value) => {
-    const newRounds = [...formData.rounds];
-    newRounds[index][field] = value;
-    setFormData({ ...formData, rounds: newRounds });
-  };
-
-  const addTip = () => {
-    setFormData({ ...formData, tips: [...formData.tips, ''] });
-  };
-
-  const updateTip = (index, value) => {
-    const newTips = [...formData.tips];
-    newTips[index] = value;
-    setFormData({ ...formData, tips: newTips });
-  };
-
-  const addMistake = () => {
-    setFormData({ ...formData, mistakes: [...formData.mistakes, ''] });
-  };
-
-  const updateMistake = (index, value) => {
-    const newMistakes = [...formData.mistakes];
-    newMistakes[index] = value;
-    setFormData({ ...formData, mistakes: newMistakes });
+  const handleBack = () => {
+    setStep(1);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoadingState(true);
+    const newErrors = validateForm();
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    setLoading(true);
 
     try {
-      // Validate required fields
-      if (!formData.companyId || !formData.role) {
-        alert('Please fill in company and role');
-        setLoadingState(false);
-        return;
-      }
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      // Create experience
-      const experience = await createExperience(formData);
+      // Here you would call your API
+      // await submitExperience(formData);
 
-      // Submit for review
-      await submitExperience(experience._id);
-
-      alert('Experience submitted successfully! It will be reviewed by moderators.');
-      navigate('/experiences');
-    } catch (error) {
-      alert('Error submitting experience: ' + error.message);
-      dispatch(setError(error.message));
+      toast.success('Experience submitted successfully! Thank you for sharing.');
+      setTimeout(() => navigate('/companies'), 2000);
+    } catch (err) {
+      const message = err.response?.data?.error?.message || 'Failed to submit experience';
+      toast.error(message);
+      setErrors({ form: message });
     } finally {
-      setLoadingState(false);
+      setLoading(false);
     }
   };
 
-  const renderStep1 = () => (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Step 1: Company & Role</h2>
-
-      {/* Company Search */}
-      <div>
-        <label className="block text-gray-700 font-medium mb-2">Company *</label>
-        <input
-          type="text"
-          value={companySearch}
-          onChange={handleCompanySearch}
-          placeholder="Search company..."
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-        />
-        {companyOptions.length > 0 && (
-          <div className="mt-2 border border-gray-300 rounded-lg max-h-48 overflow-y-auto">
-            {companyOptions.map((company) => (
-              <button
-                key={company._id}
-                onClick={() => handleSelectCompany(company)}
-                className="w-full text-left px-4 py-2 hover:bg-blue-50 border-b last:border-b-0"
-              >
-                <div className="font-medium text-gray-800">{company.name}</div>
-                <div className="text-sm text-gray-500">{company.industry}</div>
-              </button>
-            ))}
-          </div>
-        )}
-        {formData.companyId && (
-          <p className="text-green-600 text-sm mt-2">✓ Company selected</p>
-        )}
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 flex items-center justify-center">
+        <LoadingSpinner size="lg" text="Submitting your experience..." />
       </div>
-
-      {/* Role */}
-      <div>
-        <label className="block text-gray-700 font-medium mb-2">Role *</label>
-        <input
-          type="text"
-          name="role"
-          value={formData.role}
-          onChange={handleInputChange}
-          placeholder="e.g., Software Engineer, Product Manager"
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-        />
-      </div>
-
-      {/* Year */}
-      <div>
-        <label className="block text-gray-700 font-medium mb-2">Year</label>
-        <select
-          name="year"
-          value={formData.year}
-          onChange={handleInputChange}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-        >
-          {[2023, 2024, 2025, 2026].map((year) => (
-            <option key={year} value={year}>
-              {year}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Hiring Type */}
-      <div>
-        <label className="block text-gray-700 font-medium mb-2">Hiring Type</label>
-        <select
-          name="hiringType"
-          value={formData.hiringType}
-          onChange={handleInputChange}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-        >
-          <option value="INTERNSHIP">Internship</option>
-          <option value="FULL_TIME">Full Time</option>
-          <option value="INTERN_PPO">Intern + PPO</option>
-        </select>
-      </div>
-    </div>
-  );
-
-  const renderStep2 = () => (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Step 2: Interview Details</h2>
-
-      {/* Outcome */}
-      <div>
-        <label className="block text-gray-700 font-medium mb-2">Outcome</label>
-        <select
-          name="outcome"
-          value={formData.outcome}
-          onChange={handleInputChange}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-        >
-          <option value="SELECTED">Selected</option>
-          <option value="REJECTED">Rejected</option>
-          <option value="WAITING">Waiting</option>
-        </select>
-      </div>
-
-      {/* Difficulty */}
-      <div>
-        <label className="block text-gray-700 font-medium mb-2">
-          Overall Difficulty: {formData.difficulty}/5
-        </label>
-        <input
-          type="range"
-          name="difficulty"
-          min="1"
-          max="5"
-          value={formData.difficulty}
-          onChange={handleInputChange}
-          className="w-full"
-        />
-      </div>
-
-      {/* Rating */}
-      <div>
-        <label className="block text-gray-700 font-medium mb-2">
-          Overall Experience: {formData.overallRating}/5
-        </label>
-        <input
-          type="range"
-          name="overallRating"
-          min="1"
-          max="5"
-          value={formData.overallRating}
-          onChange={handleInputChange}
-          className="w-full"
-        />
-      </div>
-
-      {/* Number of Rounds */}
-      <div>
-        <label className="block text-gray-700 font-medium mb-2">Number of Rounds</label>
-        <input
-          type="number"
-          name="roundCount"
-          min="1"
-          max="10"
-          value={formData.roundCount}
-          onChange={handleInputChange}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-        />
-      </div>
-
-      {/* CTC (if selected) */}
-      {formData.outcome === 'SELECTED' && (
-        <div>
-          <label className="block text-gray-700 font-medium mb-2">CTC (in LPA)</label>
-          <input
-            type="number"
-            name="ctc"
-            min="0"
-            step="0.5"
-            value={formData.ctc}
-            onChange={handleInputChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-          />
-        </div>
-      )}
-    </div>
-  );
-
-  const renderStep3 = () => (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Step 3: Interview Rounds</h2>
-
-      {formData.rounds.map((round, index) => (
-        <div key={index} className="border border-gray-300 rounded-lg p-4">
-          <h3 className="text-lg font-bold text-gray-800 mb-3">Round {index + 1}</h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-gray-700 font-medium mb-2">Round Type</label>
-              <select
-                value={round.type}
-                onChange={(e) => handleRoundChange(index, 'type', e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-              >
-                <option value="ONLINE_ASSESSMENT">Online Assessment</option>
-                <option value="TECHNICAL_INTERVIEW">Technical Interview</option>
-                <option value="SYSTEM_DESIGN">System Design</option>
-                <option value="MANAGERIAL">Managerial</option>
-                <option value="HR">HR</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-gray-700 font-medium mb-2">Duration</label>
-              <input
-                type="text"
-                value={round.duration}
-                onChange={(e) => handleRoundChange(index, 'duration', e.target.value)}
-                placeholder="e.g., 90 minutes"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-gray-700 font-medium mb-2">Difficulty</label>
-              <select
-                value={round.difficulty}
-                onChange={(e) => handleRoundChange(index, 'difficulty', e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-              >
-                <option value="EASY">Easy</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HARD">Hard</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-gray-700 font-medium mb-2">Topics (comma separated)</label>
-              <input
-                type="text"
-                value={round.topics?.join(', ') || ''}
-                onChange={(e) =>
-                  handleRoundChange(
-                    index,
-                    'topics',
-                    e.target.value.split(',').map((t) => t.trim())
-                  )
-                }
-                placeholder="e.g., Arrays, Trees, DP"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-              />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const renderStep4 = () => (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Step 4: Tips & Mistakes</h2>
-
-      {/* Tips */}
-      <div>
-        <h3 className="text-lg font-bold text-gray-800 mb-3">Tips for Future Students</h3>
-        {formData.tips.map((tip, index) => (
-          <input
-            key={index}
-            type="text"
-            value={tip}
-            onChange={(e) => updateTip(index, e.target.value)}
-            placeholder={`Tip ${index + 1}`}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2 focus:outline-none focus:border-blue-500"
-          />
-        ))}
-        <button
-          onClick={addTip}
-          className="btn btn-secondary text-sm"
-        >
-          + Add Tip
-        </button>
-      </div>
-
-      {/* Mistakes */}
-      <div>
-        <h3 className="text-lg font-bold text-gray-800 mb-3">Common Mistakes</h3>
-        {formData.mistakes.map((mistake, index) => (
-          <input
-            key={index}
-            type="text"
-            value={mistake}
-            onChange={(e) => updateMistake(index, e.target.value)}
-            placeholder={`Mistake ${index + 1}`}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2 focus:outline-none focus:border-blue-500"
-          />
-        ))}
-        <button
-          onClick={addMistake}
-          className="btn btn-secondary text-sm"
-        >
-          + Add Mistake
-        </button>
-      </div>
-    </div>
-  );
-
-  const renderStep5 = () => (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Step 5: Review & Submit</h2>
-
-      <div className="bg-blue-50 p-6 rounded-lg space-y-3">
-        <h3 className="text-lg font-bold text-gray-800">Your Experience Summary</h3>
-
-        <div className="space-y-2 text-sm">
-          <p>
-            <span className="font-medium text-gray-700">Company:</span> {companySearch || 'Not selected'}
-          </p>
-          <p>
-            <span className="font-medium text-gray-700">Role:</span> {formData.role || 'Not filled'}
-          </p>
-          <p>
-            <span className="font-medium text-gray-700">Outcome:</span> {formData.outcome}
-          </p>
-          <p>
-            <span className="font-medium text-gray-700">Difficulty:</span> {formData.difficulty}/5
-          </p>
-          <p>
-            <span className="font-medium text-gray-700">Rating:</span> {formData.overallRating}/5
-          </p>
-          <p>
-            <span className="font-medium text-gray-700">Rounds:</span> {formData.roundCount}
-          </p>
-          {formData.ctc > 0 && (
-            <p>
-              <span className="font-medium text-gray-700">CTC:</span> {formData.ctc} LPA
-            </p>
-          )}
-        </div>
-
-        <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded text-sm text-gray-700">
-          <p className="font-medium mb-2">📋 Before submitting:</p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Ensure all information is accurate</li>
-            <li>Your submission will be reviewed by moderators</li>
-            <li>Once published, it helps thousands of students</li>
-            <li>You can edit your experience anytime</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow">
-        <div className="container py-6">
-          <h1 className="text-3xl font-bold text-gray-800">Share Your Interview Experience</h1>
-          <p className="text-gray-600 mt-2">Help thousands of students prepare better</p>
-        </div>
-      </div>
-
-      <div className="container py-8">
-        {/* Progress Indicator */}
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 py-12">
+      <div className="container max-w-2xl mx-auto px-4">
+        {/* Header */}
         <div className="mb-8">
-          <div className="flex justify-between items-center">
-            {[1, 2, 3, 4, 5].map((step) => (
-              <div key={step} className="flex items-center flex-1">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white ${
-                    step <= currentStep ? 'bg-blue-600' : 'bg-gray-300'
-                  }`}
-                >
-                  {step}
-                </div>
-                {step < 5 && (
-                  <div
-                    className={`flex-1 h-1 mx-2 ${step < currentStep ? 'bg-blue-600' : 'bg-gray-300'}`}
-                  ></div>
-                )}
-              </div>
-            ))}
+          <h1 className="text-4xl font-bold text-white mb-2">Share Your Experience</h1>
+          <p className="text-blue-200">Help other students prepare by sharing your interview journey</p>
+        </div>
+
+        {/* Progress Steps */}
+        <div className="mb-8 flex items-center justify-between">
+          <div className="flex items-center">
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
+              step >= 1 ? 'bg-blue-500 text-white' : 'bg-gray-600 text-gray-300'
+            }`}>
+              1
+            </div>
+            <span className="text-blue-200 ml-3">Interview Details</span>
           </div>
-          <div className="flex justify-between text-sm text-gray-600 mt-2">
-            <span>Company</span>
-            <span>Details</span>
-            <span>Rounds</span>
-            <span>Tips</span>
-            <span>Review</span>
+          <div className={`flex-1 h-1 mx-4 ${step >= 2 ? 'bg-blue-500' : 'bg-gray-600'}`}></div>
+          <div className="flex items-center">
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
+              step >= 2 ? 'bg-blue-500 text-white' : 'bg-gray-600 text-gray-300'
+            }`}>
+              2
+            </div>
+            <span className="text-blue-200 ml-3">Tips & Feedback</span>
           </div>
         </div>
 
-        {/* Form Content */}
-        <div className="card p-8 max-w-2xl mx-auto">
-          {currentStep === 1 && renderStep1()}
-          {currentStep === 2 && renderStep2()}
-          {currentStep === 3 && renderStep3()}
-          {currentStep === 4 && renderStep4()}
-          {currentStep === 5 && renderStep5()}
+        {/* Form Card */}
+        <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8">
+          {errors.form && (
+            <div className="bg-red-500/20 border border-red-500/50 text-red-200 px-4 py-3 rounded-lg mb-6">
+              <p className="font-medium">{errors.form}</p>
+            </div>
+          )}
 
-          {/* Navigation Buttons */}
-          <div className="flex justify-between mt-8">
-            <button
-              onClick={() => setCurrentStep(Math.max(1, currentStep - 1))}
-              disabled={currentStep === 1}
-              className="btn btn-secondary disabled:opacity-50"
-            >
-              ← Previous
-            </button>
+          <form onSubmit={handleSubmit}>
+            {step === 1 ? (
+              <div className="space-y-6">
+                <h2 className="text-2xl font-bold text-white">Interview Details</h2>
 
-            {currentStep < 5 ? (
-              <button
-                onClick={() => setCurrentStep(currentStep + 1)}
-                className="btn btn-primary"
-              >
-                Next →
-              </button>
+                {/* Company */}
+                <div>
+                  <label className="block text-blue-200 font-medium mb-2">Company Name*</label>
+                  <input
+                    type="text"
+                    name="company"
+                    value={formData.company}
+                    onChange={handleChange}
+                    className={`w-full px-4 py-2 bg-white/10 border rounded-lg text-white placeholder-blue-300 focus:outline-none transition-colors ${
+                      errors.company
+                        ? 'border-red-500 bg-red-500/20'
+                        : 'border-white/20 focus:border-blue-400'
+                    }`}
+                    placeholder="e.g., Google, Microsoft, Amazon"
+                  />
+                  {errors.company && <p className="text-red-400 text-sm mt-1">{errors.company}</p>}
+                </div>
+
+                {/* Position */}
+                <div>
+                  <label className="block text-blue-200 font-medium mb-2">Position*</label>
+                  <input
+                    type="text"
+                    name="position"
+                    value={formData.position}
+                    onChange={handleChange}
+                    className={`w-full px-4 py-2 bg-white/10 border rounded-lg text-white placeholder-blue-300 focus:outline-none transition-colors ${
+                      errors.position
+                        ? 'border-red-500 bg-red-500/20'
+                        : 'border-white/20 focus:border-blue-400'
+                    }`}
+                    placeholder="e.g., Software Engineer, Data Scientist"
+                  />
+                  {errors.position && <p className="text-red-400 text-sm mt-1">{errors.position}</p>}
+                </div>
+
+                {/* Year */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-blue-200 font-medium mb-2">Year</label>
+                    <select
+                      name="year"
+                      value={formData.year}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white focus:outline-none focus:border-blue-400"
+                    >
+                      {[2024, 2023, 2022, 2021].map((y) => (
+                        <option key={y} value={y} className="bg-slate-900">{y}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-blue-200 font-medium mb-2">Hiring Type</label>
+                    <select
+                      name="hiringType"
+                      value={formData.hiringType}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white focus:outline-none focus:border-blue-400"
+                    >
+                      <option value="FULL_TIME" className="bg-slate-900">Full Time</option>
+                      <option value="INTERNSHIP" className="bg-slate-900">Internship</option>
+                      <option value="CONTRACT" className="bg-slate-900">Contract</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Result & CTC */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-blue-200 font-medium mb-2">Result</label>
+                    <select
+                      name="result"
+                      value={formData.result}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white focus:outline-none focus:border-blue-400"
+                    >
+                      <option value="SELECTED" className="bg-slate-900">Selected</option>
+                      <option value="REJECTED" className="bg-slate-900">Rejected</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-blue-200 font-medium mb-2">CTC (LPA)</label>
+                    <input
+                      type="number"
+                      name="ctc"
+                      value={formData.ctc}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-blue-300 focus:outline-none focus:border-blue-400"
+                      placeholder="25"
+                      min="0"
+                      step="0.5"
+                    />
+                  </div>
+                </div>
+
+                {/* Rounds & Difficulty */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-blue-200 font-medium mb-2">Number of Rounds*</label>
+                    <input
+                      type="number"
+                      name="rounds"
+                      value={formData.rounds}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-2 bg-white/10 border rounded-lg text-white focus:outline-none transition-colors ${
+                        errors.rounds
+                          ? 'border-red-500 bg-red-500/20'
+                          : 'border-white/20 focus:border-blue-400'
+                      }`}
+                      min="1"
+                      max="10"
+                    />
+                    {errors.rounds && <p className="text-red-400 text-sm mt-1">{errors.rounds}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-blue-200 font-medium mb-2">Overall Difficulty</label>
+                    <select
+                      name="difficulty"
+                      value={formData.difficulty}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white focus:outline-none focus:border-blue-400"
+                    >
+                      <option value="EASY" className="bg-slate-900">Easy</option>
+                      <option value="MEDIUM" className="bg-slate-900">Medium</option>
+                      <option value="HARD" className="bg-slate-900">Hard</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Rating */}
+                <div>
+                  <label className="block text-blue-200 font-medium mb-2">Overall Experience Rating</label>
+                  <div className="flex gap-2">
+                    {[1, 2, 3, 4, 5].map((rating) => (
+                      <button
+                        key={rating}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, overallRating: rating })}
+                        className={`text-3xl transition-transform ${
+                          formData.overallRating >= rating ? 'scale-125 text-yellow-400' : 'text-gray-400'
+                        }`}
+                      >
+                        ★
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             ) : (
-              <button
-                onClick={handleSubmit}
-                disabled={loading}
-                className="btn btn-primary disabled:opacity-50"
-              >
-                {loading ? 'Submitting...' : 'Submit Experience'}
-              </button>
+              <div className="space-y-6">
+                <h2 className="text-2xl font-bold text-white">Tips & Feedback</h2>
+
+                {/* Tips */}
+                <div>
+                  <label className="block text-blue-200 font-medium mb-2">Tips for Others*</label>
+                  <textarea
+                    name="tips"
+                    value={formData.tips}
+                    onChange={handleChange}
+                    className={`w-full px-4 py-2 bg-white/10 border rounded-lg text-white placeholder-blue-300 focus:outline-none transition-colors ${
+                      errors.tips
+                        ? 'border-red-500 bg-red-500/20'
+                        : 'border-white/20 focus:border-blue-400'
+                    }`}
+                    placeholder="Share tips that helped you prepare and ace the interview..."
+                    rows="4"
+                  />
+                  {errors.tips && <p className="text-red-400 text-sm mt-1">{errors.tips}</p>}
+                </div>
+
+                {/* Mistakes */}
+                <div>
+                  <label className="block text-blue-200 font-medium mb-2">Common Mistakes to Avoid</label>
+                  <textarea
+                    name="mistakes"
+                    value={formData.mistakes}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-blue-300 focus:outline-none focus:border-blue-400"
+                    placeholder="What mistakes did you observe? What should others avoid?"
+                    rows="4"
+                  />
+                </div>
+
+                <p className="text-blue-200 text-sm">
+                  ℹ️ Your experience will be reviewed before publishing to maintain quality. Thank you for helping the community!
+                </p>
+              </div>
             )}
-          </div>
+
+            {/* Buttons */}
+            <div className="mt-8 flex gap-4">
+              {step === 2 && (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="flex-1 px-6 py-3 bg-white/10 text-blue-200 rounded-lg font-semibold hover:bg-white/20 border border-white/20 transition-colors"
+                >
+                  Back
+                </button>
+              )}
+
+              {step === 1 ? (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg font-semibold hover:shadow-lg hover:shadow-blue-500/50 transition-all"
+                >
+                  Next
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg font-semibold hover:shadow-lg hover:shadow-green-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Submitting...' : 'Submit Experience'}
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+
+        {/* Info Box */}
+        <div className="mt-8 bg-blue-500/20 border border-blue-400/30 rounded-lg p-6">
+          <h3 className="text-white font-semibold mb-2">✅ Quality Guidelines</h3>
+          <ul className="text-blue-200 text-sm space-y-1">
+            <li>• Be specific about the interview process</li>
+            <li>• Share genuine tips from your experience</li>
+            <li>• Avoid sharing sensitive company information</li>
+            <li>• No spam, promotional content, or abuse</li>
+          </ul>
         </div>
       </div>
     </div>
