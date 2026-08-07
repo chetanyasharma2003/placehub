@@ -1,0 +1,24 @@
+{
+  "name": "placehub",
+  "version": "1.0.0",
+  "description": "College Placement Portal - Production Ready",
+  "main": "server/src/app.js",
+  "engines": {
+    "node": "18.x"
+  },
+  "scripts": {
+    "start": "cd server && node src/app.js",
+    "dev": "cd server && npm run dev",
+    "test": "cd server && npm test",
+    "install": "cd server && npm install && cd ../client && npm install"
+  },
+  "keywords": [
+    "placement",
+    "college",
+    "mern",
+    "portal"
+  ],
+  "author": "Chetanya Sharma",
+  "license": "MIT",
+  "dependencies": {}
+}
